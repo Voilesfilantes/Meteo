@@ -67,13 +67,15 @@ footer{background:var(--navy);border-top:1px solid var(--line)}
 .col .d{height:15px;font-size:13px;color:var(--gold);text-align:left;padding-left:4px;white-space:nowrap}
 .col .h{font-size:15px;color:var(--mute)}
 .col .ic{height:24px;line-height:0}
-.bar{position:relative;height:52px;margin:2px 0}
+.bar{position:relative;height:40px;margin:2px 0}
 .bar i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:3px 3px 0 0}
 .bar .g{width:26px;border:1px dashed;border-bottom:0}
 .bar .w{width:18px}
 .col .v{font-size:19px;font-weight:700}
 .col .v small{font-size:14px;color:var(--mute);font-weight:600}
 .col .wv{font-size:14px;color:#7fc4e0}
+.col .tp{font-size:15px;font-weight:600;color:#f2c98a;height:17px;line-height:17px}
+.stat .sst{font-size:20px;color:#7fc4e0}
 .src{font-size:11px;color:var(--mute);padding:2px 12px 6px}
 .msg{padding:30px;color:var(--mute);font-size:18px}
 @media (max-width:760px){main{grid-template-columns:1fr;grid-template-rows:auto 320px}.now{border-right:0}}
@@ -115,14 +117,14 @@ const BASES={
 const REFRESH_DATA_MIN=30, REFRESH_MAP_MIN=60, HOURS_AHEAD=54;
 
 const T={
-  fr:{now:"Maintenant",gust:"rafales",sea:"Mer",press:"Pression",air:"Air",rain:"Pluie 3 h",
+  fr:{now:"Maintenant",gust:"rafales",sea:"Mer",press:"Pression",air:"Air",water:"Eau",rain:"Pluie 3 h",
       max12:"Rafale max sur 12 h :",at:"à",upd:"Mis à jour",off:"Hors ligne · données de",
       none:"Aucune donnée. Vérifiez le Wi-Fi du port.",load:"Chargement…",
       rising:"en hausse",falling:"en baisse",steady:"stable",fast:"chute rapide",
       wind:"Vent",waves:"Vagues",kn:"nds",meas:"Vent mesuré à bord",gust10:"rafale 10 min",vsfc:"écart prévision",skoff:"Signal K non connecté",fcLab:"Prévision AROME",gustFc:"prévue",vsW:"vent",vsG:"rafales",
       src:"Vent, pression : Météo-France AROME puis ARPEGE (Open-Meteo) · Mer : Open-Meteo Marine · Carte : Windy ECMWF",
       card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"],loc:"fr-FR"},
-  en:{now:"Now",gust:"gusts",sea:"Sea",press:"Pressure",air:"Air",rain:"Rain 3 h",
+  en:{now:"Now",gust:"gusts",sea:"Sea",press:"Pressure",air:"Air",water:"Water",rain:"Rain 3 h",
       max12:"Max gust next 12 h:",at:"at",upd:"Updated",off:"Offline · data from",
       none:"No data. Check the marina Wi-Fi.",load:"Loading…",
       rising:"rising",falling:"falling",steady:"steady",fast:"falling fast",
@@ -195,7 +197,7 @@ async function getJSON(url){
 async function load(){
   const b=BASES[base], tz='&timezone=Europe%2FParis&past_days=1&forecast_days=3';
   const fUrl=`https://api.open-meteo.com/v1/forecast?latitude=${b.lat}&longitude=${b.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,pressure_msl,weather_code&models=meteofrance_seamless&wind_speed_unit=kn${tz}`;
-  const mUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${b.seaLat}&longitude=${b.seaLon}&hourly=wave_height,wave_direction,wave_period${tz}`;
+  const mUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${b.seaLat}&longitude=${b.seaLon}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature${tz}`;
   try{
     const [f,m]=await Promise.all([getJSON(fUrl),getJSON(mUrl).catch(()=>null)]);
     data={f,m,t:Date.now()};offline=false;ls.set('vf_wx_'+base,JSON.stringify(data));
@@ -211,7 +213,7 @@ function render(){
   const L=T[lang];
   if(!data||!data.f){$('fc').innerHTML=`<div class="msg">${L.none}</div>`;$('wx').innerHTML='';$('strip').innerHTML='';$('upd').textContent='';return}
   const h=data.f.hourly, W={};
-  if(data.m&&data.m.hourly)data.m.hourly.time.forEach((t,i)=>W[t]={h:data.m.hourly.wave_height[i],d:data.m.hourly.wave_direction[i],p:data.m.hourly.wave_period[i]});
+  if(data.m&&data.m.hourly)data.m.hourly.time.forEach((t,i)=>W[t]={h:data.m.hourly.wave_height[i],d:data.m.hourly.wave_direction[i],p:data.m.hourly.wave_period[i],sst:(data.m.hourly.sea_surface_temperature||[])[i]});
   const nk=nowKey();let i=h.time.findIndex(t=>t>=nk);if(i<0)i=h.time.length-1;
 
   const ws=h.wind_speed_10m[i],wd=h.wind_direction_10m[i],wg=h.wind_gusts_10m[i],col=wc(ws);
@@ -239,7 +241,7 @@ function render(){
     <div class="stats">
       <div class="stat"><b>${sea&&sea.h!=null?sea.h.toFixed(1)+' m':'–'}</b><span>${L.sea}${sea&&sea.p?` · ${r0(sea.p)} s ${card(sea.d)}`:''}</span></div>
       <div class="stat${dp<=-3?' alert':''}"><b>${r0(p)} ${tr}</b><span>${L.press} · ${trend}</span></div>
-      <div class="stat"><b>${r0(h.temperature_2m[i])}°</b><span>${L.air}</span></div>
+      <div class="stat"><b>${r0(h.temperature_2m[i])}°${sea&&sea.sst!=null?` <small class="sst">/ ${r0(sea.sst)}°</small>`:''}</b><span>${L.air}${sea&&sea.sst!=null?` / ${L.water}`:''}</span></div>
       <div class="stat"><b>${rain.toFixed(1)} mm</b><span>${L.rain}</span></div>
     </div>
     <div class="max">${L.max12} <b style="color:${wc(mx)}">${r0(mx)} ${L.kn}</b> ${L.at} ${h.time[mt].slice(11,13)}h</div>`;
@@ -253,8 +255,8 @@ function render(){
     const dl=nd?new Date(Y,M-1,D).toLocaleDateString(L.loc,{weekday:'short',day:'numeric'}):'';
     const s=h.wind_speed_10m[k],g=h.wind_gusts_10m[k],c=wc(s),w=W[t];
     html+=`<div class="col${nd?' day':''}"><div class="d">${dl}</div><div class="h">${k===i?L.now:hr+'h'}</div>
-      <div class="ic">${icon(h.weather_code[k],hr)}</div>${arrow(h.wind_direction_10m[k],c)}
-      <div class="bar"><i class="g" style="height:${Math.min(52,g*1.3)}px;border-color:${wc(g)}"></i><i class="w" style="height:${Math.min(52,s*1.3)}px;background:${c}"></i></div>
+      <div class="ic">${icon(h.weather_code[k],hr)}</div><div class="tp">${r0(h.temperature_2m[k])}°</div>${arrow(h.wind_direction_10m[k],c)}
+      <div class="bar"><i class="g" style="height:${Math.min(40,g*1.1)}px;border-color:${wc(g)}"></i><i class="w" style="height:${Math.min(40,s*1.1)}px;background:${c}"></i></div>
       <div class="v">${r0(s)}<small>/${r0(g)}</small></div><div class="wv">${w&&w.h!=null?w.h.toFixed(1)+' m':''}</div></div>`;
   }
   $('strip').innerHTML=html;
