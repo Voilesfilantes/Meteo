@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Énergie – Marannah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#061428;--navy:#0a1f3a;--panel:#10294a;--line:#1f3d63;--gold:#d4a843;--sand:#f1e6c8;--mute:#8aa0bd;
+  --ok:#6cc28a;--warn:#f08a3c;--bad:#e5484d;--sun:#f2c14e;--blue:#5fb3c9}
+html.day{--deep:#cdd8e4;--navy:#dde5ee;--panel:#e8edf3;--line:#aebfd2;--gold:#8a6410;--sand:#0b2140;--mute:#4a5f7a;--sun:#c98a00;--blue:#23779f}
+html.night{filter:brightness(.5) sepia(.9) hue-rotate(-25deg) saturate(3.2)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--deep);color:var(--sand);font-family:Barlow,system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto auto 1fr;height:100vh;overflow:hidden}
+.c{font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--navy);border-bottom:1px solid var(--line)}
+.brand{font:700 22px 'Barlow Condensed',sans-serif;color:var(--gold)}
+.brand small{color:var(--mute);font-weight:600;margin-left:6px}
+.st{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--mute);margin-left:auto}
+.dot{width:9px;height:9px;border-radius:50%;background:#55657a}
+.dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.btn{background:none;border:1px solid var(--line);border-radius:6px;color:var(--sand);font:600 16px 'Barlow Condensed',sans-serif;padding:6px 12px;cursor:pointer;text-decoration:none}
+#alerts{display:flex;flex-direction:column;gap:5px;padding:6px 10px 0}
+#alerts:empty{display:none}
+.al{border-radius:6px;padding:6px 12px;font-size:16px;border:1px solid var(--warn);background:rgba(240,138,60,.15)}
+.al.r{border-color:var(--bad);background:rgba(229,72,77,.25);animation:bl 1.2s infinite}
+@keyframes bl{50%{background:rgba(229,72,77,.5)}}
+main{display:grid;grid-template-columns:minmax(300px,36%) 1fr;gap:10px;padding:10px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:0}
+.lab{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
+/* batterie */
+.bat{display:flex;flex-direction:column;gap:8px}
+.ringw{position:relative;width:min(100%,clamp(170px,34vh,250px));aspect-ratio:1;margin:2px auto 0}
+.ringw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringw .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ringw .in b{font:700 clamp(54px,12vh,84px)/.9 'Barlow Condensed',sans-serif}
+.ringw .in span{font-size:15px;color:var(--mute)}
+.flow{font:600 18px 'Barlow Condensed',sans-serif;padding:3px 12px;border-radius:999px;border:1px solid var(--line);margin-top:4px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.k{background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.k b{display:block;font:600 clamp(22px,4.6vh,32px)/1.1 'Barlow Condensed',sans-serif}
+.k span{font-size:12.5px;color:var(--mute)}
+/* droite */
+.right{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0}
+.flows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.f{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:10px;padding:8px 10px}
+.f b{display:block;font:700 clamp(32px,7vh,50px)/1 'Barlow Condensed',sans-serif;margin-top:3px}
+.f b small{font-size:18px;color:var(--mute);font-weight:600}
+.f .s{font-size:14px;color:var(--mute);margin-top:3px;line-height:1.3}
+.f .s b{display:inline;font:600 16px 'Barlow Condensed',sans-serif;color:var(--sand)}
+.f.sun{border-top-color:var(--sun)}.f.shore{border-top-color:var(--blue)}.f.ac{border-top-color:var(--gold)}.f.dc{border-top-color:#9a8cf0}
+.chart{display:flex;flex-direction:column;min-height:0}
+.chart .hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.chart .hd .lg{display:flex;gap:12px;font-size:13px;color:var(--mute);margin-left:auto}
+.chart .hd .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.seg{display:flex;border:1px solid var(--gold);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--sand);font:600 14px 'Barlow Condensed',sans-serif;padding:3px 10px;cursor:pointer}
+.seg button.on{background:var(--gold);color:var(--navy)}
+#cv{flex:1;width:100%;min-height:80px;display:block;margin-top:6px}
+.foot{font-size:11px;color:var(--mute);margin-top:4px}
+@media (max-width:760px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}.flows{grid-template-columns:repeat(2,1fr)}#cv{height:180px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Marannah<small>Énergie</small></div>
+  <div class="st"><span class="dot" id="dot"></span><span id="stt">Connexion à Signal K…</span></div>
+  <button class="btn" id="theme">◐ Auto</button>
+  <a class="btn" href="./">Météo</a>
+</header>
+<div id="alerts"></div>
+<main>
+  <section class="card bat">
+    <div class="lab">🔋 Batterie service</div>
+    <div class="ringw">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--line)" stroke-width="11" fill="none"/><circle id="arc" cx="60" cy="60" r="52" stroke="var(--ok)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset 1s"/></svg>
+      <div class="in"><b id="soc">–</b><span>% charge</span><span class="flow" id="flow">–</span></div>
+    </div>
+    <div class="kv">
+      <div class="k"><b id="volt">–</b><span>tension</span></div>
+      <div class="k"><b id="amp">–</b><span>courant</span></div>
+      <div class="k"><b id="watt">–</b><span>puissance</span></div>
+      <div class="k"><b id="used">–</b><span>pris depuis plein</span></div>
+      <div class="k"><b id="mode">–</b><span>chargeur</span></div>
+      <div class="k"><b id="ttg">–</b><span id="ttgL">autonomie</span></div>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="flows">
+      <div class="f sun"><div class="lab">☀️ Solaire</div><b id="pv">–<small> W</small></b><div class="s">aujourd'hui <b id="pvDay">–</b> · hier <b id="pvYest">–</b></div></div>
+      <div class="f shore"><div class="lab">🔌 Quai</div><b id="shore">–<small> W</small></b><div class="s" id="shoreS">–</div></div>
+      <div class="f ac"><div class="lab">🏠 Conso 230 V</div><b id="acOut">–<small> W</small></b><div class="s" id="acS">MultiPlus · <b id="mp">–</b></div></div>
+      <div class="f dc"><div class="lab">⚡ Conso 12 V</div><b id="dcL">–<small> W</small></b><div class="s">feux, électronique, frigo…</div></div>
+    </div>
+    <div class="card chart">
+      <div class="hd"><div class="lab">Historique</div>
+        <div class="seg" id="rng"><button data-h="1">1 h</button><button data-h="6" class="on">6 h</button><button data-h="24">24 h</button></div>
+        <div class="lg"><span><i style="background:var(--ok)"></i>charge %</span><span><i style="background:var(--sun)"></i>solaire W</span><span><i style="background:#9a8cf0"></i>conso W</span></div>
+      </div>
+      <canvas id="cv"></canvas>
+      <div class="foot" id="foot">Données locales Signal K · fonctionne sans Internet</div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ===== Réglages ===== */
+const qs=new URLSearchParams(location.search);
+const SK_HOST=qs.get('sk')||'localhost:3000';
+const CAP_AH=+(qs.get('ah')||localStorage.getItem('vf_bat_ah')||0);   // capacité batterie en Ah pour l'autonomie (optionnel)
+const SOC_WARN=40, SOC_BAD=25, V_BAD=12.0;
+if(qs.get('ah'))localStorage.setItem('vf_bat_ah',qs.get('ah'));
+
+/* ===== État ===== */
+const v={};let last=0,hist=[],rangeH=6;
+try{hist=JSON.parse(localStorage.getItem('vf_en_hist')||'[]')}catch(e){}
+const $=id=>document.getElementById(id);
+const r0=x=>x==null||isNaN(x)?'–':Math.round(x);
+const KEEP=24*3600e3;
+
+/* ===== Signal K ===== */
+const PATHS=['electrical.*','navigation.position'];
+function connect(){
+  let ws;try{ws=new WebSocket(`ws://${SK_HOST}/signalk/v1/stream?subscribe=none`)}catch(e){return setTimeout(connect,10000)}
+  ws.onopen=()=>{ws.send(JSON.stringify({context:'vessels.self',subscribe:PATHS.map(path=>({path,period:2000}))}));status(true)};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+    (m.updates||[]).forEach(u=>(u.values||[]).forEach(x=>{v[x.path]=x.value}));
+    if(m.updates){last=Date.now();schedule()}};
+  ws.onclose=()=>{status(false);setTimeout(connect,8000)};
+  ws.onerror=()=>ws.close();
+}
+function status(ok){$('dot').className='dot'+(ok?' on':'');$('stt').textContent=ok?'Victron · en direct':'Signal K non connecté'}
+let pend=false;function schedule(){if(pend)return;pend=true;setTimeout(()=>{pend=false;render()},500)}
+
+/* ===== Lecture des valeurs (plugin Venus) ===== */
+function pick(re){for(const k in v)if(re.test(k)&&typeof v[k]==='number')return v[k];return null}
+function sum(re){let s=null;for(const k in v)if(re.test(k)&&typeof v[k]==='number')s=(s||0)+v[k];return s}
+function str(re){for(const k in v)if(re.test(k)&&typeof v[k]==='string')return v[k];return null}
+const BAT='electrical\\.batteries\\.(\\d+)\\.';
+function data(){
+  return{
+    soc:pick(new RegExp('^'+BAT+'capacity\\.stateOfCharge$')),
+    volt:pick(new RegExp('^'+BAT+'voltage$')),
+    amp:pick(new RegExp('^'+BAT+'current$')),
+    watt:pick(new RegExp('^'+BAT+'power$')),
+    used:pick(new RegExp('^'+BAT+'capacity\\.consumedCharge$')),
+    ttg:pick(new RegExp('^'+BAT+'capacity\\.timeRemaining$')),
+    pv:sum(/^electrical\.solar\.\d+\.panelPower$/),
+    pvDay:sum(/^electrical\.solar\.\d+\.yieldToday$/),
+    pvYest:sum(/^electrical\.solar\.\d+\.yieldYesterday$/),
+    shore:pick(/^electrical\.inverters\.\d+\.acin\.power$/),
+    shoreV:pick(/^electrical\.inverters\.\d+\.acin\.voltage$/),
+    shoreA:pick(/^electrical\.inverters\.\d+\.acin\.current$/),
+    shoreLim:pick(/^electrical\.inverters\.\d+\.acin\.currentLimit$/),
+    shoreOk:pick(/^electrical\.inverters\.\d+\.acState\.acIn1Available$/),
+    acOut:pick(/^electrical\.inverters\.\d+\.acout\.power$/),
+    mode:str(/^electrical\.venus\.state$/)||str(/^electrical\.chargers\.\d+\.chargingMode$/),
+    src:str(/^electrical\.venus\.acSource$/),
+    dc:pick(/^electrical\.venus\.dcPower$/)
+  };
+}
+const MODE_FR={float:'floating',absorption:'absorption',bulk:'bulk',storage:'stockage',inverting:'onduleur','off':'arrêt','not charging':'repos',equalize:'égalisation',passthru:'passe-quai',fault:'défaut',inverter:'onduleur','charger only':'chargeur'};
+
+/* ===== Affichage ===== */
+let prevShore=null;
+function render(){
+  const d=data();
+  const soc=d.soc!=null?d.soc*100:null;
+  $('soc').textContent=soc!=null?Math.round(soc):'–';
+  const col=soc==null?'var(--line)':soc>60?'var(--ok)':soc>SOC_WARN?'var(--sun)':soc>SOC_BAD?'var(--warn)':'var(--bad)';
+  $('arc').style.stroke=col;$('arc').style.strokeDashoffset=soc!=null?326.7*(1-soc/100):326.7;
+  $('volt').textContent=d.volt!=null?d.volt.toFixed(2)+' V':'–';
+  $('amp').textContent=d.amp!=null?(d.amp>0?'+':'')+d.amp.toFixed(1)+' A':'–';
+  const w=d.watt!=null?d.watt:(d.amp!=null&&d.volt!=null?d.amp*d.volt:null);
+  $('watt').textContent=w!=null?r0(Math.abs(w))+' W':'–';
+  const fl=$('flow');
+  if(w==null){fl.textContent='–';fl.style.color='var(--mute)'}
+  else if(w>8){fl.textContent='▲ en charge';fl.style.color='var(--ok)';fl.style.borderColor='var(--ok)'}
+  else if(w<-8){fl.textContent='▼ décharge';fl.style.color='var(--warn)';fl.style.borderColor='var(--warn)'}
+  else{fl.textContent='= équilibre';fl.style.color='var(--mute)';fl.style.borderColor='var(--line)'}
+  $('used').textContent=d.used!=null?(d.used/3600).toFixed(1)+' Ah':'–';
+  $('mode').textContent=d.mode?(MODE_FR[String(d.mode).toLowerCase()]||d.mode):'–';
+  // autonomie : temps restant du BMV, sinon estimation si capacité connue
+  let ttg=d.ttg;
+  if(ttg==null&&CAP_AH&&soc!=null&&d.amp!=null&&d.amp<-0.3)ttg=(CAP_AH*soc/100*0.5)/(-d.amp)*3600; // jusqu'à 50 %
+  if(ttg!=null&&isFinite(ttg)&&w!=null&&w<-8){const h=Math.floor(ttg/3600),m=Math.round(ttg%3600/60);$('ttg').textContent=h>99?'> 99 h':`${h} h ${String(m).padStart(2,'0')}`;$('ttgL').textContent='autonomie'}
+  else{$('ttg').textContent=w!=null&&w>8?'en charge':'–';$('ttgL').textContent='autonomie'}
+
+  $('pv').innerHTML=`${r0(d.pv)}<small> W</small>`;
+  $('pvDay').textContent=d.pvDay!=null?(d.pvDay/3.6e6).toFixed(2)+' kWh':'–';
+  $('pvYest').textContent=d.pvYest!=null?(d.pvYest/3.6e6).toFixed(2)+' kWh':'–';
+  const shoreOn=d.shoreOk===1||(d.shoreV!=null&&d.shoreV>180);
+  $('shore').innerHTML=shoreOn?`${r0(d.shore)}<small> W</small>`:`<span style="color:var(--mute)">débranché</span>`;
+  $('shoreS').innerHTML=shoreOn?`<b>${r0(d.shoreV)} V</b> · ${d.shoreA!=null?d.shoreA.toFixed(1):'–'} A · limite <b>${r0(d.shoreLim)} A</b>`:'sur batterie / onduleur';
+  $('acOut').innerHTML=`${r0(d.acOut)}<small> W</small>`;
+  $('mp').textContent=d.mode?(MODE_FR[String(d.mode).toLowerCase()]||d.mode):'–';
+  $('dcL').innerHTML=`${r0(d.dc)}<small> W</small>`;
+
+  // alertes
+  const a=[];
+  if(soc!=null&&soc<SOC_WARN)a.push([soc<SOC_BAD?'r':'',`🔋 Batterie basse : ${Math.round(soc)} %`]);
+  if(d.volt!=null&&d.volt<V_BAD)a.push(['r',`⚡ Tension basse : ${d.volt.toFixed(2)} V`]);
+  if(prevShore===true&&!shoreOn)a.push(['',`🔌 Courant de quai coupé`]);
+  if(shoreOn)prevShore=true;else if(prevShore===null)prevShore=false;
+  if(d.shoreA!=null&&d.shoreLim&&d.shoreA>d.shoreLim*0.9)a.push(['',`🔌 Quai proche de la limite : ${d.shoreA.toFixed(1)} / ${r0(d.shoreLim)} A`]);
+  $('alerts').innerHTML=a.map(x=>`<div class="al ${x[0]}">${x[1]}</div>`).join('');
+
+  // historique (1 point / minute)
+  const now=Date.now(),lp=hist[hist.length-1];
+  if(!lp||now-lp[0]>=60e3){hist.push([now,soc,d.pv,(d.acOut||0)+(d.dc||0)]);hist=hist.filter(p=>now-p[0]<KEEP);try{localStorage.setItem('vf_en_hist',JSON.stringify(hist))}catch(e){}}
+  draw();
+}
+
+/* ===== Graphe ===== */
+function draw(){
+  const cv=$('cv'),dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const css=getComputedStyle(document.documentElement),C=n=>css.getPropertyValue(n).trim();
+  const t1=Date.now(),t0=t1-rangeH*3600e3,pts=hist.filter(p=>p[0]>=t0);
+  const L=30,R=W-38,T=6,B=H-18;
+  const wMax=Math.max(100,...pts.map(p=>Math.max(p[2]||0,p[3]||0)))*1.1;
+  c.font='11px Barlow';c.fillStyle=C('--mute');c.strokeStyle=C('--line');c.lineWidth=1;
+  [0,25,50,75,100].forEach(s=>{const y=B-(s/100)*(B-T);c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();c.textAlign='right';c.fillText(s+'%',L-4,y+4);c.textAlign='left';c.fillText(Math.round(wMax*s/100),R+4,y+4)});
+  const step=rangeH<=1?15:rangeH<=6?60:240;
+  c.textAlign='center';
+  for(let t=Math.ceil(t0/(step*60e3))*step*60e3;t<=t1;t+=step*60e3){const x=L+(t-t0)/(t1-t0)*(R-L);const dd=new Date(t);c.fillText(String(dd.getHours()).padStart(2,'0')+':'+String(dd.getMinutes()).padStart(2,'0'),x,H-3)}
+  if(pts.length<2){c.textAlign='center';c.fillText('Historique en cours d\'enregistrement…',(L+R)/2,(T+B)/2);return}
+  const X=t=>L+(t-t0)/(t1-t0)*(R-L);
+  function line(i,col,scale,fill){c.beginPath();let st=false;pts.forEach(p=>{if(p[i]==null)return;const y=B-(p[i]/scale)*(B-T);st?c.lineTo(X(p[0]),y):(c.moveTo(X(p[0]),y),st=true)});
+    if(fill){c.lineTo(X(pts[pts.length-1][0]),B);c.lineTo(X(pts[0][0]),B);c.closePath();c.fillStyle=col+'33';c.fill();return}
+    c.strokeStyle=col;c.lineWidth=2.2;c.lineJoin='round';c.stroke()}
+  line(2,'#f2c14e',wMax,true);line(2,'#f2c14e',wMax);
+  line(3,'#9a8cf0',wMax);
+  line(1,'#6cc28a',100);
+}
+$('rng').onclick=e=>{const h=e.target.dataset.h;if(!h)return;rangeH=+h;document.querySelectorAll('#rng button').forEach(b=>b.classList.toggle('on',b.dataset.h===h));draw()};
+addEventListener('resize',draw);
+
+/* ===== Jour / nuit (même réglage que la page Météo) ===== */
+let themeMode=localStorage.getItem('vf_theme')||'auto';
+function sunTimes(){
+  const p=v['navigation.position'],lat=p&&p.latitude!=null?p.latitude:41.39,lon=p&&p.longitude!=null?p.longitude:9.16;
+  const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(n-1);
+  const eq=229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const dec=0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g);
+  const ha=Math.acos(Math.cos(90.833*Math.PI/180)/(Math.cos(lat*Math.PI/180)*Math.cos(dec))-Math.tan(lat*Math.PI/180)*Math.tan(dec))*180/Math.PI;
+  const tz=-d.getTimezoneOffset();return{rise:720-4*(lon+ha)-eq+tz,set:720-4*(lon-ha)-eq+tz};
+}
+function applyTheme(){
+  const s=sunTimes(),now=new Date(),m=now.getHours()*60+now.getMinutes();
+  const eff=themeMode==='auto'?(m>=s.rise-20&&m<s.set+20?'day':'night'):themeMode;
+  document.documentElement.classList.toggle('day',eff==='day');document.documentElement.classList.toggle('night',eff==='night');
+  $('theme').textContent={auto:'◐ Auto',day:'☀ Jour',night:'☾ Nuit'}[themeMode];draw();
+}
+$('theme').onclick=()=>{themeMode={auto:'day',day:'night',night:'auto'}[themeMode];localStorage.setItem('vf_theme',themeMode);applyTheme()};
+addEventListener('storage',e=>{if(e.key==='vf_theme'){themeMode=e.newValue||'auto';applyTheme()}});
+setInterval(applyTheme,60e3);
+
+/* ===== Démarrage ===== */
+setInterval(()=>{if(last&&Date.now()-last>30e3)status(false);render()},30e3);
+setInterval(()=>{const o=new Date();if(o.getHours()===4&&o.getMinutes()<10)location.reload()},10*60e3);
+applyTheme();connect();draw();
+</script>
+</body>
+</html>
