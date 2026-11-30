@@ -78,6 +78,24 @@ footer{background:var(--navy);border-top:1px solid var(--line)}
 .stat .sst{font-size:20px;color:#7fc4e0}
 .src{font-size:11px;color:var(--mute);padding:2px 12px 6px}
 .msg{padding:30px;color:var(--mute);font-size:18px}
+/* ===== Alertes & mouillage ===== */
+#alerts{display:flex;flex-direction:column;gap:5px}
+#alerts:empty,#anc:empty{display:none}
+.al{display:flex;gap:8px;align-items:center;border-radius:6px;padding:5px 10px;font-size:15px;line-height:1.25;border:1px solid}
+.al b{font:600 17px 'Barlow Condensed','Arial Narrow',sans-serif}
+.al.o{background:rgba(240,138,60,.14);border-color:#f08a3c;color:var(--sand)}
+.al.r{background:rgba(229,72,77,.2);border-color:#e5484d;color:var(--sand);animation:alb 1.2s infinite}
+@keyframes alb{50%{background:rgba(229,72,77,.4)}}
+.anc{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid #6cc28a;border-radius:6px;padding:6px 10px}
+.anc.w{border-left-color:#f08a3c}.anc.x{border-left-color:#e5484d;animation:alb 1.2s infinite}
+.anc .ai{font-size:24px;line-height:1}
+.anc b{font:700 30px/1 'Barlow Condensed','Arial Narrow',sans-serif}
+.anc .as{font-size:14px;color:var(--mute)}
+.anc .bar2{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:60px}
+.anc .bar2 i{display:block;height:100%;border-radius:4px}
+.spark{display:block;width:100%;height:34px;margin-top:3px}
+.seg button.boat{display:none}
+.seg.hasboat button.boat{display:block}
 /* ===== Thèmes jour / nuit ===== */
 html{transition:filter .6s}
 body,header,footer,.stat,.meas,.wx{transition:background-color .6s,color .6s}
@@ -99,6 +117,7 @@ html.night{filter:brightness(.5) sepia(.9) hue-rotate(-25deg) saturate(3.2)}
   <div class="seg" id="bases">
     <button data-b="bonif">Bonifacio</button>
     <button data-b="capte">La Capte</button>
+    <button data-b="boat" class="boat">📍 Bateau</button>
   </div>
   <div class="upd" id="upd"></div>
   <button class="btn" id="theme" title="Jour / nuit">◐</button>
@@ -106,7 +125,7 @@ html.night{filter:brightness(.5) sepia(.9) hue-rotate(-25deg) saturate(3.2)}
 </header>
 
 <main>
-  <section class="now"><div class="toprow"><div class="meas" id="meas"></div><div class="wx" id="wx"></div></div><div id="fc"><div class="msg" data-i="load"></div></div></section>
+  <section class="now"><div id="alerts"></div><div id="anc"></div><div class="toprow"><div class="meas" id="meas"></div><div class="wx" id="wx"></div></div><div id="fc"><div class="msg" data-i="load"></div></div></section>
   <section class="windy">
     <iframe id="windy" title="Windy" loading="lazy"></iframe>
     <div class="seg ov" id="ov">
@@ -136,14 +155,14 @@ const T={
       rising:"en hausse",falling:"en baisse",steady:"stable",fast:"chute rapide",
       wind:"Vent",waves:"Vagues",kn:"nds",meas:"Vent mesuré à bord",gust10:"rafale 10 min",vsfc:"écart prévision",skoff:"Signal K non connecté",fcLab:"Prévision AROME",gustFc:"prévue",vsW:"vent",vsG:"rafales",
       src:"Vent, pression : Météo-France AROME puis ARPEGE (Open-Meteo) · Mer : Open-Meteo Marine · Carte : Windy ECMWF",
-      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"],loc:"fr-FR",th:{auto:"◐ Auto",day:"☀ Jour",night:"☾ Nuit"}},
+      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"],loc:"fr-FR",boat:"📍 Bateau",here:"Prévision à la position du bateau",shift:"Bascule de vent prévue vers",gustAl:"Rafales prévues",baroAl:"Baromètre en chute rapide",meshi:"Rafale mesurée bien au-dessus de la prévision",anc:"Au mouillage",ancOf:"de l'ancre · rayon",drag:"DÉRIVE — hors du rayon !",h60:"vent mesuré · 60 min",th:{auto:"◐ Auto",day:"☀ Jour",night:"☾ Nuit"}},
   en:{now:"Now",gust:"gusts",sea:"Sea",press:"Pressure",air:"Air",water:"Water",rain:"Rain 3 h",
       max12:"Max gust next 12 h:",at:"at",upd:"Updated",off:"Offline · data from",
       none:"No data. Check the marina Wi-Fi.",load:"Loading…",
       rising:"rising",falling:"falling",steady:"steady",fast:"falling fast",
       wind:"Wind",waves:"Waves",kn:"kn",meas:"Measured on board",gust10:"10-min gust",vsfc:"vs forecast",skoff:"Signal K not connected",fcLab:"AROME forecast",gustFc:"forecast",vsW:"wind",vsG:"gusts",
       src:"Wind, pressure: Météo-France AROME then ARPEGE (Open-Meteo) · Sea: Open-Meteo Marine · Map: Windy ECMWF",
-      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"],loc:"en-GB",th:{auto:"◐ Auto",day:"☀ Day",night:"☾ Night"}}
+      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"],loc:"en-GB",boat:"📍 Boat",here:"Forecast at boat position",shift:"Wind shift expected around",gustAl:"Gusts forecast",baroAl:"Barometer falling fast",meshi:"Measured gust well above forecast",anc:"At anchor",ancOf:"from anchor · radius",drag:"DRAGGING — outside radius!",h60:"measured wind · 60 min",th:{auto:"◐ Auto",day:"☀ Day",night:"☾ Night"}}
 };
 
 /* ===== État ===== */
@@ -152,10 +171,15 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},
 const qs=new URLSearchParams(location.search);
 const autoBase=()=>{const m=new Date().getMonth()+1;return (m>=6&&m<=9)?'capte':'bonif'};
 let base=BASES[qs.get('base')]?qs.get('base'):autoBase();
+let manualBase=!!qs.get('base');                   // un clic sur une base désactive le suivi auto pour la session
+const GUST_TH=+(qs.get('gust')||ls.get('vf_gust_th')||25);
+const NEAR_KM=4;                                    // à moins de 4 km d'une base → on affiche la base
+BASES.boat={lat:null,lon:null,seaLat:null,seaLon:null,zoom:10};
 let lang=ls.get('vf_lang')||'fr';
-let overlay='wind', data=null, offline=false, fcNow=null;
+let overlay='wind', data=null, offline=false, fcNow=null, loadedAt=null;
 const SK_HOST=qs.get('sk')||'localhost:3000';
-const sk={aws:null,awa:null,tws:null,twd:null,twm:null,hdg:null,t:0,hist:[]};
+const sk={aws:null,awa:null,tws:null,twd:null,twm:null,hdg:null,t:0,hist:[],h60:[],pos:null,anc:null,ancR:null,ancCur:null,ancT:0};
+let alertsFc=[];
 if(qs.get('map')==='0') document.body.classList.add('nomap');
 
 /* ===== Utilitaires ===== */
@@ -163,6 +187,8 @@ const $=id=>document.getElementById(id);
 const r0=v=>v==null?'–':Math.round(v);
 const wc=k=>k<8?'#5fb3c9':k<14?'#6cc28a':k<20?'#d4a843':k<26?'#f08a3c':'#e5484d';
 const card=d=>T[lang].card[Math.round(d/22.5)%16];
+function km(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180,q=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+const angDiff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
 function parisParts(d){const o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(p=>o[p.type]=p.value);return o}
 function nowKey(){const o=parisParts(new Date());return `${o.year}-${o.month}-${o.day}T${o.hour}:00`}
 function hhmm(ts){const o=parisParts(new Date(ts));return `${o.hour}:${o.minute}`}
@@ -209,6 +235,8 @@ async function getJSON(url){
 }
 async function load(){
   const b=BASES[base], tz='&timezone=Europe%2FParis&past_days=1&forecast_days=3';
+  if(b.lat==null){render();return}
+  loadedAt={lat:b.lat,lon:b.lon};
   const fUrl=`https://api.open-meteo.com/v1/forecast?latitude=${b.lat}&longitude=${b.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,pressure_msl,weather_code&daily=sunrise,sunset&models=meteofrance_seamless&wind_speed_unit=kn${tz}`;
   const mUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${b.seaLat}&longitude=${b.seaLon}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature${tz}`;
   try{
@@ -237,6 +265,15 @@ function render(){
   let mx=0,mt=i;for(let k=i;k<=i+12&&k<h.time.length;k++)if(h.wind_gusts_10m[k]>mx){mx=h.wind_gusts_10m[k];mt=k}
   const sea=W[h.time[i]];
 
+  // --- alertes issues de la prévision (12 h) ---
+  alertsFc=[];
+  for(let k=i+1;k<=i+12&&k<h.time.length;k++){
+    if(h.wind_speed_10m[k]>=8&&h.wind_speed_10m[i]>=5&&angDiff(h.wind_direction_10m[k],wd)>=90){
+      alertsFc.push(['o','↻',`${L.shift} <b>${h.time[k].slice(11,13)}h</b> : ${card(wd)} → <b>${card(h.wind_direction_10m[k])}</b> ${r0(h.wind_speed_10m[k])} ${L.kn}`]);break}
+  }
+  if(mx>=GUST_TH)alertsFc.push([mx>=GUST_TH+10?'r':'o','💨',`${L.gustAl} <b>${r0(mx)} ${L.kn}</b> ${L.at} ${h.time[mt].slice(11,13)}h`]);
+  if(dp<=-3)alertsFc.push(['o','📉',`${L.baroAl} (<b>${dp.toFixed(1)}</b> hPa / 3 h)`]);
+
   fcNow={ws,wd,wg};
   { const today=h.time[i].slice(0,10), cnt={}; let tmin=99,tmax=-99;
     h.time.forEach((t,k)=>{ if(t.slice(0,10)!==today)return;
@@ -250,7 +287,7 @@ function render(){
     <div class="dial">${rose(wd,col)}
       <div><div class="big" style="color:${col}">${r0(ws)}<small> ${L.kn}</small></div>
       <div class="gust">${L.gust} ${r0(wg)}</div>
-      <div class="dir">${card(wd)} ${r0(wd)}°</div><div class="fclab">${L.fcLab}</div></div></div>
+      <div class="dir">${card(wd)} ${r0(wd)}°</div><div class="fclab">${base==='boat'?L.here:L.fcLab}</div></div></div>
     <div class="stats">
       <div class="stat"><b>${sea&&sea.h!=null?sea.h.toFixed(1)+' m':'–'}</b><span>${L.sea}${sea&&sea.p?` · ${r0(sea.p)} s ${card(sea.d)}`:''}</span></div>
       <div class="stat${dp<=-3?' alert':''}"><b>${r0(p)} ${tr}</b><span>${L.press} · ${trend}</span></div>
@@ -274,6 +311,7 @@ function render(){
   }
   $('strip').innerHTML=html;
 
+  renderAlerts();
   const u=$('upd');
   u.textContent=offline?`${L.off} ${hhmm(data.t)}`:`${L.upd} ${hhmm(data.t)}`;
   u.classList.toggle('off',offline);
@@ -287,11 +325,16 @@ function skConnect(){
   ws.onopen=()=>ws.send(JSON.stringify({context:'vessels.self',subscribe:[
     'environment.wind.speedApparent','environment.wind.angleApparent',
     'environment.wind.speedTrue','environment.wind.directionTrue','environment.wind.directionMagnetic',
-    'navigation.headingTrue','navigation.headingMagnetic'].map(path=>({path,period:1000}))}));
+    'navigation.headingTrue','navigation.headingMagnetic','navigation.position',
+    'navigation.anchor.position','navigation.anchor.maxRadius','navigation.anchor.currentRadius'].map(path=>({path,period:path.startsWith('navigation.anchor')||path==='navigation.position'?5000:1000}))}));
   ws.onmessage=e=>{
     let m;try{m=JSON.parse(e.data)}catch(_){return}
     let got=false;
     (m.updates||[]).forEach(u=>(u.values||[]).forEach(v=>{
+      if(v.path==='navigation.position'){if(v.value&&v.value.latitude!=null){sk.pos=v.value;onPos()}return}
+      if(v.path==='navigation.anchor.position'){sk.anc=v.value&&v.value.latitude!=null?v.value:null;sk.ancT=Date.now();renderAnc();return}
+      if(v.path==='navigation.anchor.maxRadius'){sk.ancR=typeof v.value==='number'?v.value:null;renderAnc();return}
+      if(v.path==='navigation.anchor.currentRadius'){sk.ancCur=typeof v.value==='number'?v.value:null;renderAnc();return}
       if(typeof v.value!=='number')return;got=true;
       switch(v.path){
         case 'environment.wind.speedApparent':sk.aws=v.value;break;
@@ -305,7 +348,8 @@ function skConnect(){
     if(!got)return;
     sk.t=Date.now();
     const s=sk.tws??sk.aws;
-    if(s!=null){sk.hist.push([sk.t,s*KN]);while(sk.hist.length&&sk.hist[0][0]<sk.t-600000)sk.hist.shift()}
+    if(s!=null){sk.hist.push([sk.t,s*KN]);while(sk.hist.length&&sk.hist[0][0]<sk.t-600000)sk.hist.shift();
+      const l=sk.h60[sk.h60.length-1];if(!l||sk.t-l[0]>=15000){sk.h60.push([sk.t,s*KN]);while(sk.h60[0][0]<sk.t-3600000)sk.h60.shift();try{sessionStorage.setItem('vf_h60',JSON.stringify(sk.h60))}catch(e){}}}
     renderSK();
   };
   ws.onerror=()=>ws.close();
@@ -328,7 +372,51 @@ function renderSK(){
   $('meas').innerHTML=`<div class="mhead"><span class="dot on"></span>${L.meas}</div>
     <div class="mrow"><b style="color:${c}">${r0(kn)}<small> ${L.kn}</small></b>${dTxt}</div>
     <div class="msub">${L.gust10} <b style="color:${wc(g)}">${r0(g)}</b> ${L.kn}${fcNow&&fcNow.wg!=null?` (${L.gustFc} ${r0(fcNow.wg)})`:''}</div>
-    ${dW!=null?`<div class="msub">${L.vsfc} : ${L.vsW} ${fmt(dW)} · ${L.vsG} ${fmt(dG)} ${L.kn}</div>`:''}`;
+    ${dW!=null?`<div class="msub">${L.vsfc} : ${L.vsW} ${fmt(dW)} · ${L.vsG} ${fmt(dG)} ${L.kn}</div>`:''}
+    ${spark()}`;
+  const hi=dG!=null&&dG>=8&&g>=15;
+  if(hi!==skHigh){skHigh=hi;renderAlerts()}
+}
+let skHigh=false;
+function spark(){
+  const pts=sk.h60;if(pts.length<3)return'';
+  const t1=Date.now(),t0=t1-3600000,mx=Math.max(10,...pts.map(p=>p[1]))*1.1,W=300,H=34;
+  const P=pts.map(p=>`${((p[0]-t0)/3600000*W).toFixed(1)},${(H-2-p[1]/mx*(H-4)).toFixed(1)}`).join(' ');
+  const last=pts[pts.length-1][1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${P}" fill="none" stroke="${wc(last)}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="fclab" style="margin-top:0">${T[lang].h60} · max ${r0(Math.max(...pts.map(p=>p[1])))} ${T[lang].kn}</div>`;
+}
+
+/* ===== Position du bateau → base ou prévision sur place ===== */
+function onPos(){
+  const p=sk.pos;let near=null;
+  for(const k of ['bonif','capte'])if(km(p.latitude,p.longitude,BASES[k].lat,BASES[k].lon)<NEAR_KM)near=k;
+  const bt=BASES.boat;bt.lat=+p.latitude.toFixed(3);bt.lon=+p.longitude.toFixed(3);
+  // point mer : la base la plus proche si < 30 km (au fond d'une baie la grille mer est souvent vide), sinon le bateau
+  let sea=null,dmin=1e9;for(const k of ['bonif','capte']){const d=km(bt.lat,bt.lon,BASES[k].seaLat,BASES[k].seaLon);if(d<dmin){dmin=d;sea=BASES[k]}}
+  bt.seaLat=dmin<30?sea.seaLat:bt.lat;bt.seaLon=dmin<30?sea.seaLon:bt.lon;
+  $('bases').classList.toggle('hasboat',!near);
+  if(manualBase){if(base==='boat'&&loadedAt&&km(loadedAt.lat,loadedAt.lon,bt.lat,bt.lon)>2)load();return}
+  const want=near||'boat';
+  if(want!==base)setBase(want,true);
+  else if(want==='boat'&&loadedAt&&km(loadedAt.lat,loadedAt.lon,bt.lat,bt.lon)>2){setWindy();load()}
+}
+
+/* ===== Mouillage (plugin anchoralarm via Signal K) ===== */
+function renderAnc(){
+  const L=T[lang],el=$('anc');
+  if(!sk.anc||!sk.ancR){el.innerHTML='';el.className='';return}
+  let d=sk.ancCur;
+  if(d==null&&sk.pos)d=km(sk.anc.latitude,sk.anc.longitude,sk.pos.latitude,sk.pos.longitude)*1000;
+  const r=sk.ancR,q=d==null?0:d/r,cls=q>1?'x':q>.8?'w':'',col=q>1?'#e5484d':q>.8?'#f08a3c':'#6cc28a';
+  el.className='anc '+cls;
+  el.innerHTML=`<span class="ai">⚓</span><div><b style="color:${col}">${d==null?'–':r0(d)} m</b><div class="as">${q>1?L.drag:L.anc} · ${L.ancOf} ${r0(r)} m</div></div><div class="bar2"><i style="width:${Math.min(100,q*100)}%;background:${col}"></i></div>`;
+}
+
+/* ===== Alertes ===== */
+function renderAlerts(){
+  const L=T[lang],a=alertsFc.slice();
+  if(skHigh)a.push(['o','⚠',L.meshi]);
+  $('alerts').innerHTML=a.map(x=>`<div class="al ${x[0]}"><span>${x[1]}</span><span>${x[2]}</span></div>`).join('');
 }
 
 /* ===== Jour / nuit ===== */
@@ -357,6 +445,7 @@ setInterval(applyTheme,60e3);
 function setWindy(){
   if(document.body.classList.contains('nomap'))return;
   const b=BASES[base];
+  if(b.lat==null)return;
   $('windy').src=`https://embed.windy.com/embed2.html?lat=${b.lat-0.08}&lon=${b.lon}&detailLat=${b.lat}&detailLon=${b.lon}&zoom=${b.zoom}&level=surface&overlay=${overlay}&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1&t=${Date.now()}`;
 }
 
@@ -364,9 +453,12 @@ function applyLang(){
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[lang][e.dataset.i]);
   $('lang').textContent=lang==='fr'?'EN':'FR';
-  render();skLast=0;renderSK();applyTheme();
+  document.querySelector('#bases .boat').textContent=T[lang].boat;
+  render();skLast=0;renderSK();renderAnc();renderAlerts();applyTheme();
 }
-function setBase(b){
+function setBase(b,auto){
+  if(!auto)manualBase=true;
+  if(b==='boat'&&BASES.boat.lat==null)return;
   base=b;document.querySelectorAll('#bases button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
   data=null;try{data=JSON.parse(ls.get('vf_wx_'+b))}catch(e){}
   render();setWindy();load();
@@ -384,7 +476,8 @@ setInterval(render,5*60e3);                       // avance la colonne "Maintena
 setInterval(()=>{const o=parisParts(new Date());  // rechargement complet chaque nuit vers 4 h
   if(o.hour==='04'&&+o.minute<10)location.reload()},10*60e3);
 
-applyLang();setBase(base);
+try{sk.h60=JSON.parse(sessionStorage.getItem('vf_h60')||'[]')}catch(e){}
+applyLang();setBase(base,!qs.get('base'));
 skConnect();setInterval(()=>{skLast=0;renderSK()},5000);
 </script>
 </body>
