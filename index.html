@@ -78,6 +78,18 @@ footer{background:var(--navy);border-top:1px solid var(--line)}
 .stat .sst{font-size:20px;color:#7fc4e0}
 .src{font-size:11px;color:var(--mute);padding:2px 12px 6px}
 .msg{padding:30px;color:var(--mute);font-size:18px}
+/* ===== Thèmes jour / nuit ===== */
+html{transition:filter .6s}
+body,header,footer,.stat,.meas,.wx{transition:background-color .6s,color .6s}
+html.day{--deep:#eef3f8;--navy:#ffffff;--panel:#e2eaf3;--line:#c3d1e1;--gold:#9c720f;--sand:#0b2140;--mute:#4f6683}
+html.day .col .wv,html.day .stat .sst{color:#23779f}
+html.day .col .tp{color:#a8620a}
+html.day .rose circle[r="66"]{stroke:#c3d1e1}
+html.day .rose g[fill]{fill:#4f6683}
+html.day .ov{background:rgba(255,255,255,.88)}
+html.day .dot.on{background:#1f9a55;box-shadow:none}
+html.night{filter:brightness(.5) sepia(.9) hue-rotate(-25deg) saturate(3.2)}
+#theme{min-width:72px}
 @media (max-width:760px){main{grid-template-columns:1fr;grid-template-rows:auto 320px}.now{border-right:0}}
 </style>
 </head>
@@ -89,6 +101,7 @@ footer{background:var(--navy);border-top:1px solid var(--line)}
     <button data-b="capte">La Capte</button>
   </div>
   <div class="upd" id="upd"></div>
+  <button class="btn" id="theme" title="Jour / nuit">◐</button>
   <button class="btn" id="lang">EN</button>
 </header>
 
@@ -123,14 +136,14 @@ const T={
       rising:"en hausse",falling:"en baisse",steady:"stable",fast:"chute rapide",
       wind:"Vent",waves:"Vagues",kn:"nds",meas:"Vent mesuré à bord",gust10:"rafale 10 min",vsfc:"écart prévision",skoff:"Signal K non connecté",fcLab:"Prévision AROME",gustFc:"prévue",vsW:"vent",vsG:"rafales",
       src:"Vent, pression : Météo-France AROME puis ARPEGE (Open-Meteo) · Mer : Open-Meteo Marine · Carte : Windy ECMWF",
-      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"],loc:"fr-FR"},
+      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"],loc:"fr-FR",th:{auto:"◐ Auto",day:"☀ Jour",night:"☾ Nuit"}},
   en:{now:"Now",gust:"gusts",sea:"Sea",press:"Pressure",air:"Air",water:"Water",rain:"Rain 3 h",
       max12:"Max gust next 12 h:",at:"at",upd:"Updated",off:"Offline · data from",
       none:"No data. Check the marina Wi-Fi.",load:"Loading…",
       rising:"rising",falling:"falling",steady:"steady",fast:"falling fast",
       wind:"Wind",waves:"Waves",kn:"kn",meas:"Measured on board",gust10:"10-min gust",vsfc:"vs forecast",skoff:"Signal K not connected",fcLab:"AROME forecast",gustFc:"forecast",vsW:"wind",vsG:"gusts",
       src:"Wind, pressure: Météo-France AROME then ARPEGE (Open-Meteo) · Sea: Open-Meteo Marine · Map: Windy ECMWF",
-      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"],loc:"en-GB"}
+      card:["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"],loc:"en-GB",th:{auto:"◐ Auto",day:"☀ Day",night:"☾ Night"}}
 };
 
 /* ===== État ===== */
@@ -196,11 +209,11 @@ async function getJSON(url){
 }
 async function load(){
   const b=BASES[base], tz='&timezone=Europe%2FParis&past_days=1&forecast_days=3';
-  const fUrl=`https://api.open-meteo.com/v1/forecast?latitude=${b.lat}&longitude=${b.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,pressure_msl,weather_code&models=meteofrance_seamless&wind_speed_unit=kn${tz}`;
+  const fUrl=`https://api.open-meteo.com/v1/forecast?latitude=${b.lat}&longitude=${b.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,precipitation,pressure_msl,weather_code&daily=sunrise,sunset&models=meteofrance_seamless&wind_speed_unit=kn${tz}`;
   const mUrl=`https://marine-api.open-meteo.com/v1/marine?latitude=${b.seaLat}&longitude=${b.seaLon}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature${tz}`;
   try{
     const [f,m]=await Promise.all([getJSON(fUrl),getJSON(mUrl).catch(()=>null)]);
-    data={f,m,t:Date.now()};offline=false;ls.set('vf_wx_'+base,JSON.stringify(data));
+    data={f,m,t:Date.now()};offline=false;ls.set('vf_wx_'+base,JSON.stringify(data));applyTheme();
   }catch(e){
     try{data=JSON.parse(ls.get('vf_wx_'+base))}catch(_){data=null}
     offline=true;
@@ -318,6 +331,29 @@ function renderSK(){
     ${dW!=null?`<div class="msub">${L.vsfc} : ${L.vsW} ${fmt(dW)} · ${L.vsG} ${fmt(dG)} ${L.kn}</div>`:''}`;
 }
 
+/* ===== Jour / nuit ===== */
+let themeMode=ls.get('vf_theme')||'auto';           // auto | day | night
+function sunTimes(){
+  const d=data&&data.f&&data.f.daily, o=parisParts(new Date()), today=`${o.year}-${o.month}-${o.day}`;
+  if(d&&d.time){const k=d.time.indexOf(today);if(k>=0&&d.sunrise[k]&&d.sunset[k])return{rise:d.sunrise[k].slice(11,16),set:d.sunset[k].slice(11,16)}}
+  const m=+o.month;return m>=4&&m<=9?{rise:'06:45',set:'20:30'}:{rise:'07:45',set:'17:45'};   // secours
+}
+function isDay(){
+  const o=parisParts(new Date()),now=+o.hour*60+ +o.minute,s=sunTimes();
+  const toM=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+  return now>=toM(s.rise)-20&&now<toM(s.set)+20;    // 20 min de marge : aube et crépuscule restent en jour
+}
+function applyTheme(){
+  const eff=themeMode==='auto'?(isDay()?'day':'night'):themeMode;
+  document.documentElement.classList.toggle('day',eff==='day');
+  document.documentElement.classList.toggle('night',eff==='night');
+  const s=sunTimes();
+  $('theme').textContent=T[lang].th[themeMode];
+  $('theme').title=themeMode==='auto'?`Auto · jour ${s.rise} → ${s.set}`:'';
+}
+$('theme').onclick=()=>{themeMode={auto:'day',day:'night',night:'auto'}[themeMode];ls.set('vf_theme',themeMode);applyTheme()};
+setInterval(applyTheme,60e3);
+
 function setWindy(){
   if(document.body.classList.contains('nomap'))return;
   const b=BASES[base];
@@ -328,7 +364,7 @@ function applyLang(){
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[lang][e.dataset.i]);
   $('lang').textContent=lang==='fr'?'EN':'FR';
-  render();skLast=0;renderSK();
+  render();skLast=0;renderSK();applyTheme();
 }
 function setBase(b){
   base=b;document.querySelectorAll('#bases button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
