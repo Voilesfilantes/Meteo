@@ -97,7 +97,7 @@ main{display:grid;grid-template-columns:minmax(300px,36%) 1fr;gap:10px;padding:1
     </div>
     <div class="card chart">
       <div class="hd"><div class="lab">Historique</div>
-        <div class="seg" id="rng"><button data-h="1">1 h</button><button data-h="6" class="on">6 h</button><button data-h="24">24 h</button></div>
+        <div class="seg" id="rng"><button data-h="1">1 h</button><button data-h="6" class="on">6 h</button><button data-h="24">24 h</button><button data-h="48">48 h</button></div>
         <div class="lg"><span><i style="background:var(--ok)"></i>charge %</span><span><i style="background:var(--sun)"></i>solaire W</span><span><i style="background:#9a8cf0"></i>conso W</span></div>
       </div>
       <canvas id="cv"></canvas>
@@ -119,7 +119,14 @@ const v={};let last=0,hist=[],rangeH=6;
 try{hist=JSON.parse(localStorage.getItem('vf_en_hist')||'[]')}catch(e){}
 const $=id=>document.getElementById(id);
 const r0=x=>x==null||isNaN(x)?'–':Math.round(x);
-const KEEP=24*3600e3;
+const KEEP=48*3600e3;
+const HIST_URL=`http://${SK_HOST.split(':')[0]}:1880/energie/hist`;
+let serverHist=false;
+function loadHist(){
+  fetch(HIST_URL,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(a=>{
+    if(Array.isArray(a)){hist=a;serverHist=true;$('foot').textContent='Historique enregistré par le Pi (48 h) · fonctionne sans Internet';draw()}
+  }).catch(()=>{serverHist=false});
+}
 
 /* ===== Signal K ===== */
 const PATHS=['electrical.*','navigation.position'];
@@ -208,9 +215,9 @@ function render(){
   if(d.shoreA!=null&&d.shoreLim&&d.shoreA>d.shoreLim*0.9)a.push(['',`🔌 Quai proche de la limite : ${d.shoreA.toFixed(1)} / ${r0(d.shoreLim)} A`]);
   $('alerts').innerHTML=a.map(x=>`<div class="al ${x[0]}">${x[1]}</div>`).join('');
 
-  // historique (1 point / minute)
+  // historique : fourni par le Pi ; sinon enregistrement local (1 point / minute)
   const now=Date.now(),lp=hist[hist.length-1];
-  if(!lp||now-lp[0]>=60e3){hist.push([now,soc,d.pv,(d.acOut||0)+(d.dc||0)]);hist=hist.filter(p=>now-p[0]<KEEP);try{localStorage.setItem('vf_en_hist',JSON.stringify(hist))}catch(e){}}
+  if(!serverHist&&(!lp||now-lp[0]>=60e3)){hist.push([now,soc,d.pv,(d.acOut||0)+(d.dc||0)]);hist=hist.filter(p=>now-p[0]<KEEP);try{localStorage.setItem('vf_en_hist',JSON.stringify(hist))}catch(e){}}
   draw();
 }
 
@@ -224,7 +231,7 @@ function draw(){
   const wMax=Math.max(100,...pts.map(p=>Math.max(p[2]||0,p[3]||0)))*1.1;
   c.font='11px Barlow';c.fillStyle=C('--mute');c.strokeStyle=C('--line');c.lineWidth=1;
   [0,25,50,75,100].forEach(s=>{const y=B-(s/100)*(B-T);c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();c.textAlign='right';c.fillText(s+'%',L-4,y+4);c.textAlign='left';c.fillText(Math.round(wMax*s/100),R+4,y+4)});
-  const step=rangeH<=1?15:rangeH<=6?60:240;
+  const step=rangeH<=1?15:rangeH<=6?60:rangeH<=24?240:480;
   c.textAlign='center';
   for(let t=Math.ceil(t0/(step*60e3))*step*60e3;t<=t1;t+=step*60e3){const x=L+(t-t0)/(t1-t0)*(R-L);const dd=new Date(t);c.fillText(String(dd.getHours()).padStart(2,'0')+':'+String(dd.getMinutes()).padStart(2,'0'),x,H-3)}
   if(pts.length<2){c.textAlign='center';c.fillText('Historique en cours d\'enregistrement…',(L+R)/2,(T+B)/2);return}
@@ -262,7 +269,7 @@ setInterval(applyTheme,60e3);
 /* ===== Démarrage ===== */
 setInterval(()=>{if(last&&Date.now()-last>30e3)status(false);render()},30e3);
 setInterval(()=>{const o=new Date();if(o.getHours()===4&&o.getMinutes()<10)location.reload()},10*60e3);
-applyTheme();connect();draw();
+applyTheme();connect();draw();loadHist();setInterval(loadHist,120e3);
 </script>
 </body>
 </html>
