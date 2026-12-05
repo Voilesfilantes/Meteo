@@ -60,6 +60,16 @@ main{display:grid;grid-template-columns:minmax(300px,36%) 1fr;gap:10px;padding:1
 .seg button.on{background:var(--gold);color:var(--navy)}
 #cv{flex:1;width:100%;min-height:80px;display:block;margin-top:6px}
 .foot{font-size:11px;color:var(--mute);margin-top:4px}
+/* MultiPlus */
+.mpw{display:flex;flex-direction:column;gap:5px}
+.mpw .hd{display:flex;align-items:center;gap:8px}
+.mpw .hd span{margin-left:auto;font-size:12.5px;color:var(--mute)}
+.mpb{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mpb button{background:var(--deep);border:1px solid var(--line);border-radius:7px;color:var(--sand);font:600 16px/1.1 'Barlow Condensed',sans-serif;padding:7px 2px;cursor:pointer}
+.mpb button.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.mpb button.arm{border-color:var(--warn);color:var(--warn);animation:bl2 .8s infinite}
+.mpb button:disabled{opacity:.45;cursor:default}
+@keyframes bl2{50%{background:rgba(240,138,60,.2)}}
 @media (max-width:760px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}.flows{grid-template-columns:repeat(2,1fr)}#cv{height:180px}}
 </style>
 </head>
@@ -85,6 +95,12 @@ main{display:grid;grid-template-columns:minmax(300px,36%) 1fr;gap:10px;padding:1
       <div class="k"><b id="used">–</b><span>pris depuis plein</span></div>
       <div class="k"><b id="mode">–</b><span>chargeur</span></div>
       <div class="k"><b id="ttg">–</b><span id="ttgL">autonomie</span></div>
+    </div>
+    <div class="mpw">
+      <div class="hd"><div class="lab">MultiPlus</div><span id="mpSt">…</span></div>
+      <div class="mpb" id="mpb">
+        <button data-m="3">Marche</button><button data-m="1">Chargeur</button><button data-m="2">Onduleur</button><button data-m="4">Arrêt</button>
+      </div>
     </div>
   </section>
 
@@ -122,6 +138,32 @@ const r0=x=>x==null||isNaN(x)?'–':Math.round(x);
 const KEEP=48*3600e3;
 const HIST_URL=`http://${SK_HOST.split(':')[0]}:1880/energie/hist`;
 let serverHist=false;
+
+/* ===== MultiPlus : mode via Node-RED → Venus (MQTT) ===== */
+const MODE_URL=`http://${SK_HOST.split(':')[0]}:1880/energie/mode`;
+const MP_TXT={1:'chargeur seul',2:'onduleur seul',3:'marche',4:'arrêt'};
+let mpMode=null,mpArm=null,mpArmT=0,mpBusy=false;
+function mpRender(){
+  document.querySelectorAll('#mpb button').forEach(b=>{const m=+b.dataset.m;
+    b.classList.toggle('on',m===mpMode);b.classList.toggle('arm',m===mpArm);
+    b.textContent=m===mpArm?'Confirmer ?':{3:'Marche',1:'Chargeur',2:'Onduleur',4:'Arrêt'}[m];
+    b.disabled=mpBusy||mpMode==null});
+}
+function mpLoad(){
+  fetch(MODE_URL,{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    if(!mpBusy){mpMode=j.mode;$('mpSt').textContent=j.ok&&j.mode!=null?'actuel : '+(MP_TXT[j.mode]||j.mode):'Venus non joignable';mpRender()}
+  }).catch(()=>{$('mpSt').textContent='Node-RED non joignable';mpMode=null;mpRender()});
+}
+document.getElementById('mpb').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const m=+b.dataset.m;
+  if(m===mpMode)return;
+  if(mpArm!==m){mpArm=m;clearTimeout(mpArmT);mpArmT=setTimeout(()=>{mpArm=null;mpRender()},4000);return mpRender()}
+  clearTimeout(mpArmT);mpArm=null;mpBusy=true;$('mpSt').textContent='envoi…';mpRender();
+  fetch(MODE_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:String(m)}).then(r=>r.json()).then(j=>{
+    if(!j.ok)throw new Error(j.err||'refusé');mpMode=m;$('mpSt').textContent='→ '+MP_TXT[m];
+  }).catch(err=>{$('mpSt').textContent='échec : '+err.message}).finally(()=>{mpBusy=false;mpRender();setTimeout(mpLoad,4000)});
+});
+mpLoad();setInterval(mpLoad,15000);
 function loadHist(){
   fetch(HIST_URL,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(a=>{
     if(Array.isArray(a)){hist=a;serverHist=true;$('foot').textContent='Historique enregistré par le Pi (48 h) · fonctionne sans Internet';draw()}
